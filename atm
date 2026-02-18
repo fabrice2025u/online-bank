@@ -1,0 +1,83 @@
+<?php
+// Connect to database
+$conn = new mysqli('localhost', 'root', '', 'atm_db');
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
+}
+
+// Fungura transaction
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $account_number = $_POST['account_number'];
+    $amount = floatval($_POST['amount']);
+    $action = $_POST['action'];
+
+    // Reba niba account ihari
+    $result = $conn->query("SELECT * FROM accounts WHERE account_number='$account_number'");
+    
+        $account = $result->fetch_assoc();
+        $balance = $account['balance'];
+
+        if ($action == 'deposit') {
+            // Kongera amafaranga
+            $new_balance = $balance + $amount;
+            $conn->query("UPDATE accounts SET balance=$new_balance WHERE account_number='$account_number'");
+            $conn->query("INSERT INTO transactions (account_number, type, amount) VALUES ('$account_number', 'deposit', $amount)");
+            header('Location:see.php');
+        } elseif ($action == 'withdraw') {
+            // Reba niba ufite amafaranga ahagije
+            if ($balance >= $amount) {
+                $new_balance = $balance - $amount;
+                $conn->query("UPDATE accounts SET balance=$new_balance WHERE account_number='$account_number'");
+                $conn->query("INSERT INTO transactions (account_number, type, amount) VALUES ('$account_number', 'withdraw', $amount)");
+                header('Location:see.php');
+            } else {
+                $message = "Ntushobora gukuramo amafaranga menshi kuruta ufite.";
+            }
+        }
+    } else {
+       
+    }
+
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple ATM</title>
+</head>
+<body>
+<h2>ATM - Deposit na Withdraw</h2>
+
+<?php if (isset($message)) echo "<p>$message</p>"; ?>
+
+<form method="post" action="">
+    <label>Account Number:</label>
+    <input type="text" name="account_number" required><br><br>
+
+    <label>Amount:</label>
+    <input type="number" name="amount" step="0.01" required><br><br>
+
+
+    
+        <button name="action" value="deposit">Deposit</button>
+        <button name="action"  value="withdraw">Withdraw</button>
+    
+
+    
+</form>
+
+<h3>Amakuru y'amaaccount:</h3>
+<table border="1">
+    <tr>
+        <th>Account Number</th>
+        <th>Balance</th>
+    </tr>
+    <?php
+    $res = $conn->query("SELECT * FROM accounts");
+    while ($row = $res->fetch_assoc()) {
+        echo "<tr><td>{$row['account_number']}</td><td>{$row['balance']}</td></tr>";
+    }
+    ?>
+</table>
+</body>
+</html>
